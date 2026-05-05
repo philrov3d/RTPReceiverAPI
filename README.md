@@ -1,5 +1,7 @@
 # RTPReceiverAPI
 
+**NOTE: this project is Linux only**
+
 This repository provides an example for receiving the synchronized RTP data from dweOS and dweOS Pro.
 
 ## What is the synchronized RTP data?
