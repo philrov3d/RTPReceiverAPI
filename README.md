@@ -55,3 +55,10 @@ right_data: uint8_t[right_size]
 
 Where left_data and right_data are both jpeg data.
 
+## FAQ
+
+If you are experiencing frame errors (or to just increase reliability), please run the following command prior to running the program:
+
+`sudo sysctl -w net.core.rmem_max=425984`
+
+This increases the buffer size and will limit frame issues.
