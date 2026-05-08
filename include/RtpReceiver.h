@@ -94,6 +94,18 @@ namespace dwe
       return true;
     }
 
+    void set_socket_timeout_(int sock, long microseconds)
+    {
+      struct timeval timeout;
+      timeout.tv_sec = 0;
+      timeout.tv_usec = microseconds;
+
+      if (setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) < 0)
+      {
+        std::cerr << "Error setting timeout on socket\n";
+      }
+    }
+
     void run_loop_()
     {
       uint16_t last_seq = 0;
@@ -101,11 +113,14 @@ namespace dwe
       {
         recbuf.clear();
 
-        size_t n = recv(m_sock, recbuf.data(), 65535, 0);
+        set_socket_timeout_(m_sock, 100000);
+        ssize_t n = recv(m_sock, recbuf.data(), 65535, 0);
 
         if (n < 0)
         {
-          std::cerr << "Error running recv\n";
+          if (errno != EAGAIN && errno != EWOULDBLOCK) {
+            std::cerr << "Error running recv\n";
+          }
           continue;
         }
 
