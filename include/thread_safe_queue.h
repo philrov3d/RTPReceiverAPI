@@ -3,6 +3,7 @@
 
 #include <condition_variable>
 #include <mutex>
+#include <optional>
 #include <queue>
 
 namespace dwe
@@ -12,7 +13,7 @@ namespace dwe
   class ThreadSafeQueue
   {
   public:
-    explicit ThreadSafeQueue(unsigned int max_size = 1) : max_size_(max_size) {}
+    explicit ThreadSafeQueue(unsigned int max_size = 1) : max_size_(max_size), closed_(false) {}
 
     // Push a value to the queue
     // If too many have been pushed to the queue, drop the earliest
@@ -38,14 +39,27 @@ namespace dwe
     }
 
     // Blocking pop
-    T Pop()
+    std::optional<T> Pop()
     {
       std::unique_lock<std::mutex> lock(m_mutex);
       m_cond.wait(lock, [this]
-                  { return !m_queue.empty(); });
+                  { return !m_queue.empty() || closed_; });
+      if (closed_)
+      {
+        return std::nullopt;
+      }
       T value = std::move(m_queue.front());
       m_queue.pop();
       return value;
+    }
+
+    void Close()
+    {
+        {
+            std::unique_lock<std::mutex> lock(m_mutex);
+            closed_ = true;
+        }
+        m_cond.notify_all();
     }
 
     std::shared_ptr<std::condition_variable> condition()
@@ -71,6 +85,7 @@ namespace dwe
     std::condition_variable m_cond;
     std::shared_ptr<std::condition_variable> shared_condition_;
     unsigned int max_size_;
+    bool closed_;
   };
 
 } // namespace dwe
